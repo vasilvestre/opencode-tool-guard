@@ -54,6 +54,24 @@ Set the mode in `opencode.jsonc`:
 
 Start in `warn` mode for a day. Read the log, and check the matches are the ones you care about.
 
+## Logging
+
+Logging is off by default. Set `log` to a file path and the plugin appends one JSON line per match. Set it to `true` or `"1"` to use `~/.local/share/opencode/plugin-metrics.jsonl`. The `OPENCODE_PLUGIN_LOG` environment variable does the same when the option is absent.
+
+```jsonc
+{
+  "plugins": [["@vasilvestre/opencode-tool-guard", { "log": true }]]
+}
+```
+
+Each line has this shape:
+
+```json
+{"ts":"2026-01-01T00:00:00.000Z","plugin":"opencode-tool-guard","event":"match","rule":"rm -rf","mode":"warn","escalated":false}
+```
+
+`escalated` is `true` only when `enforce` mode changes an `allow` into an `ask`. The plugin logs the rule name, never the command text. A logging error never breaks the hook.
+
 ## Known limits
 
 - **The hook can only escalate.** It runs after the effect is resolved. It can turn `allow` into `ask`. It cannot turn `ask` into `allow`.

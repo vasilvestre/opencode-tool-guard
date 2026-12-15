@@ -1,6 +1,9 @@
 // Tests for tool-guard. Run: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import plugin, { PATTERNS, findMatch } from './index.js'
 
 // The plugin registers one hook, so drive it through a fake ctx. That is what
@@ -174,4 +177,50 @@ test('a broken event does not throw', async () => {
   }
   await h.run(undefined)
   await h.run(null)
+})
+
+test('logs a match without the command text', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tool-guard-'))
+  const file = join(dir, 'metrics.jsonl')
+  try {
+    const h = await harness({ log: file })
+    const original = console.warn
+    console.warn = () => {}
+    try {
+      const event = await h.run(shell('rm -rf /very-secret-path'))
+      assert.equal(event.effect, 'allow', 'logging must not change the effect')
+    } finally {
+      console.warn = original
+    }
+    const raw = readFileSync(file, 'utf8')
+    const lines = raw.trim().split('\n').map((line) => JSON.parse(line))
+    assert.equal(lines.length, 1)
+    assert.equal(lines[0].plugin, 'opencode-tool-guard')
+    assert.equal(lines[0].event, 'match')
+    assert.equal(lines[0].rule, 'rm -rf')
+    assert.equal(lines[0].mode, 'warn')
+    assert.equal(lines[0].escalated, false)
+    assert.equal(typeof lines[0].ts, 'string')
+    assert.ok(!raw.includes('very-secret-path'), 'the command text must never be logged')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('logs escalated true only when enforce changes allow to ask', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tool-guard-'))
+  const file = join(dir, 'metrics.jsonl')
+  try {
+    const h = await harness({ mode: 'enforce', log: file })
+    const allowed = await h.run(shell('rm -rf /'))
+    assert.equal(allowed.effect, 'ask')
+    await h.run(shell('rm -rf /', 'deny'))
+    const lines = readFileSync(file, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+    assert.deepEqual(lines.map((line) => [line.mode, line.escalated]), [
+      ['enforce', true],
+      ['enforce', false],
+    ])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
