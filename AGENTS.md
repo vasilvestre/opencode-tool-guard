@@ -10,7 +10,7 @@ It registers one permission hook. When a shell command matches a dangerous
 pattern and the effect is `allow`, it changes the effect to `ask`. The user
 sees the prompt and decides.
 
-The plugin is one file, `index.js`, with no build step and no dependency.
+The plugin is one file, `index.js`, with no build step and one runtime dependency, `@vasilvestre/opencode-plugin-kit`.
 
 ## Layout
 
@@ -52,8 +52,10 @@ The plugin is one file, `index.js`, with no build step and no dependency.
   README table. A pattern that fires on a normal command is a bug.
 - **`warn` is the default.** An unknown or missing mode falls back to `warn`.
   Only the exact string `enforce` escalates.
-- **No dependency.** The plugin imports nothing. Adding a package to a small
-  plugin is a cost the user pays on every install.
+- **One dependency.** The plugin imports `makeLogger` from
+  `@vasilvestre/opencode-plugin-kit` for JSONL logging. Adding another package
+  to a small plugin is a cost the user pays on every install, so keep the
+  dependency list to that one.
 
 ## The patterns
 
