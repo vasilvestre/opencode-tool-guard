@@ -19,35 +19,7 @@
 // OPENCODE_PLUGIN_LOG environment variable to a file path, or `true`/`1` for
 // ~/.local/share/opencode/plugin-metrics.jsonl. Only the rule name is logged,
 // never the command text.
-import { appendFileSync, mkdirSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
-
-function makeLogger(options) {
-  const raw = options?.log ?? process.env.OPENCODE_PLUGIN_LOG
-  const target =
-    raw === true || raw === '1'
-      ? join(homedir(), '.local/share/opencode/plugin-metrics.jsonl')
-      : typeof raw === 'string' && raw.length > 0
-        ? raw
-        : null
-  if (!target) return () => {}
-  let ready = false
-  return (event, fields) => {
-    try {
-      if (!ready) {
-        mkdirSync(dirname(target), { recursive: true })
-        ready = true
-      }
-      appendFileSync(
-        target,
-        JSON.stringify({ ts: new Date().toISOString(), plugin: 'opencode-tool-guard', event, ...fields }) + '\n',
-      )
-    } catch {
-      // Logging is opt-in and must never break the hook.
-    }
-  }
-}
+import { makeLogger } from '@vasilvestre/opencode-plugin-kit'
 
 const RM_RECURSIVE = String.raw`(?:-[a-zA-Z]*r[a-zA-Z]*|--recursive)`
 const RM_FORCE = String.raw`(?:-[a-zA-Z]*f[a-zA-Z]*|--force)`
@@ -98,7 +70,7 @@ export default {
   id: 'vasilvestre.opencode-tool-guard',
   async setup(ctx) {
     const mode = ctx?.options?.mode === 'enforce' ? 'enforce' : 'warn'
-    const log = makeLogger(ctx?.options)
+    const log = makeLogger('opencode-tool-guard', ctx?.options)
 
     await ctx.permission.hook('evaluate', (event) => {
       // A throwing permission hook breaks every tool call. Never let it out.
