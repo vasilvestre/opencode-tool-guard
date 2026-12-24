@@ -2,6 +2,8 @@
 
 Asks for your approval before a dangerous shell command runs in OpenCode v2.
 
+This project is not built by the OpenCode team and is not affiliated with it in any way.
+
 The plugin watches the permission decision. When the agent runs `rm -rf`, it changes an automatic `allow` into `ask`, and names the pattern in the prompt:
 
 ```text
